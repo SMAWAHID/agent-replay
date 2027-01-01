@@ -1,0 +1,35 @@
+{
+  "name": "agent-replay",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Record every command and file edit a coding agent makes, see the session as a timeline, and undo any step.",
+  "author": "Syed Mawahid",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "agent-replay": "bin/agent-replay.mjs"
+  },
+  "files": [
+    "bin/agent-replay.mjs",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}
