@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { type FileState, captureFile, storeIsSafe } from './snapshot';
 
 /**
  * One line of a session log. Written for every hook call the agent makes, before and after each tool.
@@ -16,7 +17,13 @@ export interface LogEntry {
   filePath?: string;
   /** PostToolUse only: whether the tool reported a failure. */
   failed?: boolean;
+  /** File tools: the file before the tool ran (PreToolUse) or after it (PostToolUse). */
+  before?: FileState;
+  after?: FileState;
 }
+
+/** Tools that change one file named in `file_path` or `notebook_path`. */
+export const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 
 export type RecordResult =
   | { ok: true; logFile: string; entry: LogEntry }
@@ -92,8 +99,15 @@ export function recordHookInput(raw: string, now: () => Date = () => new Date())
   }
 
   const logFile = sessionLogPath(cwd, input.session_id);
+  const store = storeRoot(cwd);
   try {
-    mkdirSync(join(storeRoot(cwd), 'sessions'), { recursive: true, mode: 0o700 });
+    if (!storeIsSafe(cwd, store)) return { ok: false, reason: 'the .agent-replay folder points outside the project' };
+    if (filePath !== undefined && FILE_TOOLS.has(tool)) {
+      let state: FileState;
+      try { state = captureFile(cwd, filePath, store); } catch (e) { state = { kind: 'skipped', reason: (e as Error).message }; }
+      if (event === 'PreToolUse') entry.before = state; else entry.after = state;
+    }
+    mkdirSync(join(store, 'sessions'), { recursive: true, mode: 0o700 });
     // Commands can hold secrets typed by the agent, so the log is readable by its owner only.
     appendFileSync(logFile, `${JSON.stringify(entry)}\n`, { mode: 0o600 });
   } catch (e) {
