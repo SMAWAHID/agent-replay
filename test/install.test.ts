@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -9,8 +9,8 @@ import { recordHookInput, storeRoot } from '../src/record';
 const ENTRY = '/opt/tools/agent-replay/bin/agent-replay.mjs';
 
 function place(): Place {
-  const home = mkdtempSync(join(tmpdir(), 'ar-home-'));
-  const cwd = mkdtempSync(join(tmpdir(), 'ar-proj-'));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'ar-home-')));
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'ar-proj-')));
   return { home, cwd };
 }
 
@@ -77,7 +77,7 @@ describe('install and uninstall on disk', () => {
   });
 
   it('user scope honours CLAUDE_CONFIG_DIR', () => {
-    const p = { ...place(), claudeConfigDir: mkdtempSync(join(tmpdir(), 'ar-cfg-')) };
+    const p = { ...place(), claudeConfigDir: realpathSync(mkdtempSync(join(tmpdir(), 'ar-cfg-'))) };
     expect(settingsPath('user', p)).toBe(join(p.claudeConfigDir, 'settings.json'));
   });
 
