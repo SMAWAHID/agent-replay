@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { type FileState, captureFile, storeIsSafe } from './snapshot';
 
@@ -108,6 +108,10 @@ export function recordHookInput(raw: string, now: () => Date = () => new Date())
       if (event === 'PreToolUse') entry.before = state; else entry.after = state;
     }
     mkdirSync(join(store, 'sessions'), { recursive: true, mode: 0o700 });
+    // The store holds commands and file contents: keep it out of git even if the project's own
+    // .gitignore does not mention it.
+    const ignore = join(store, '.gitignore');
+    if (!existsSync(ignore)) writeFileSync(ignore, '*\n', { mode: 0o600 });
     // Commands can hold secrets typed by the agent, so the log is readable by its owner only.
     appendFileSync(logFile, `${JSON.stringify(entry)}\n`, { mode: 0o600 });
   } catch (e) {
